@@ -5,9 +5,6 @@
 		"factoryName": {
 			"value": "demo-adf-rt"
 		},
-		"LS_SQL_SERVER_password": {
-			"value": ""
-		},
 		"LS_ADLS_properties_typeProperties_url": {
 			"value": "https://demostorageaccount1404.dfs.core.windows.net/"
 		},
@@ -22,6 +19,9 @@
 		},
 		"TGR_EVENT SIMPLE_properties_typeProperties_scope": {
 			"value": "/subscriptions/07228279-bc6d-4dd6-9974-61de35801411/resourceGroups/rucha_test/providers/Microsoft.Storage/storageAccounts/demostorageaccount1404"
+		},
+		"AzureKeyVault1_properties_typeProperties_baseUrl": {
+			"value": "https://demo-rt.vault.azure.net/"
 		}
 	}
 }
