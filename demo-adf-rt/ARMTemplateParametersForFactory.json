@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "demo-adf-rt"
+		},
+		"LS_SQL_SERVER_password": {
+			"value": ""
+		},
+		"LS_ADLS_properties_typeProperties_url": {
+			"value": "https://demostorageaccount1404.dfs.core.windows.net/"
+		},
+		"LS_SQL_SERVER_properties_typeProperties_server": {
+			"value": "demo-rt.database.windows.net"
+		},
+		"LS_SQL_SERVER_properties_typeProperties_database": {
+			"value": "demo_sql_db"
+		},
+		"LS_SQL_SERVER_properties_typeProperties_userName": {
+			"value": "rucha"
+		},
+		"TGR_EVENT SIMPLE_properties_typeProperties_scope": {
+			"value": "/subscriptions/07228279-bc6d-4dd6-9974-61de35801411/resourceGroups/rucha_test/providers/Microsoft.Storage/storageAccounts/demostorageaccount1404"
+		}
+	}
+}
