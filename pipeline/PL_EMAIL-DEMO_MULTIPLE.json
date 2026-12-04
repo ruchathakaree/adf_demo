@@ -1,0 +1,124 @@
+{
+	"name": "PL_EMAIL-DEMO_MULTIPLE",
+	"properties": {
+		"activities": [
+			{
+				"name": "SEND_EMAIL",
+				"type": "WebActivity",
+				"dependsOn": [
+					{
+						"activity": "Prepare email logic body",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"method": "POST",
+					"headers": {
+						"Content-Type": "application/json"
+					},
+					"url": "https://prod-18.centralindia.logic.azure.com:443/workflows/a51d993ab83e418fb45e73d0a0d6b3a7/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=eSgCVNoTsP7IVOMbczawaJ3DOgOpIBxLiMlqx5KdM1s",
+					"body": {
+						"value": "@variables('logic_app_body')",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "Prepare email logic body",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "prepare email subject",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "prepare email body",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "logic_app_body",
+					"value": {
+						"value": "{\n  \"email_recipient\": \"@{pipeline().parameters.email_recepient}\",\n  \"subject\": \"@{variables('email_subject')}\",\n  \"body\": \"@{variables('email _body')}\"\n}",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "prepare email subject",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "email_subject",
+					"value": {
+						"value": "ingesion completed",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "prepare email body",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "email _body",
+					"value": {
+						"value": "The ingesion prosess has been completed for all table and below is the status:\n\n@{replace(string(pipeline().parameters.table_status),'\"','')}\n\npipeline Run id = @{pipeline().RunId}\n",
+						"type": "Expression"
+					}
+				}
+			}
+		],
+		"parameters": {
+			"email_recepient": {
+				"type": "string"
+			},
+			"table_status": {
+				"type": "array"
+			}
+		},
+		"variables": {
+			"logic_app_body": {
+				"type": "String"
+			},
+			"email_subject": {
+				"type": "String"
+			},
+			"email _body": {
+				"type": "String"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-01T11:53:43Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

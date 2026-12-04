@@ -1,0 +1,22 @@
+{
+	"name": "demo-adf-rt",
+	"properties": {
+		"globalParameters": {
+			"Email_Recepient": {
+				"type": "string",
+				"value": "atharvnanaware2001@gmail.com,ruchathakare1404@gmail.com"
+			}
+		},
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "82787aaa-b1ef-44df-9439-13f287781f7d",
+		"tenantId": "f5f8a41d-37f3-4a0e-8505-0321fb1d6082"
+	}
+}
