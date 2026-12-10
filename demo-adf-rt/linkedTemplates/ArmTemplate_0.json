@@ -578,6 +578,85 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/PL_Count_in_folder')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Get Metadata1",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "DS_present_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"container": "future",
+									"sales_folder": "sales"
+								}
+							},
+							"fieldList": [
+								"childItems"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": true,
+								"enablePartitionDiscovery": false
+							},
+							"formatSettings": {
+								"type": "DelimitedTextReadSettings"
+							}
+						}
+					},
+					{
+						"name": "Set variable1",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Get Metadata1",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "vari",
+							"value": {
+								"value": "@length(activity('Get Metadata1').output.childItems)",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"variables": {
+					"vari": {
+						"type": "Integer"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_present_csv')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/PL_FILE')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1170,6 +1249,159 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/PL_dynamic_maping')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Get Metadata1",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "DS_present_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"container": "future",
+									"sales_folder": "sales"
+								}
+							},
+							"fieldList": [
+								"childItems"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": true,
+								"enablePartitionDiscovery": false
+							},
+							"formatSettings": {
+								"type": "DelimitedTextReadSettings"
+							}
+						}
+					},
+					{
+						"name": "ForEach1",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Get Metadata1",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Get Metadata1').output.childItems",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Copy data1",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "DelimitedTextSource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": true,
+												"enablePartitionDiscovery": false
+											},
+											"formatSettings": {
+												"type": "DelimitedTextReadSettings"
+											}
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"value": "@if(contains('item().name', 'sales'), pipeline().parameters.p_reserves, pipeline().parameters.p_copy)\n",
+											"type": "Expression"
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "DS_csv2",
+											"type": "DatasetReference",
+											"parameters": {
+												"f_container": "present",
+												"f_folder": "sales_folder",
+												"f_filename": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_csv2",
+											"type": "DatasetReference",
+											"parameters": {
+												"f_container": "future",
+												"f_folder": "sales",
+												"f_filename": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"p_reserves": {
+						"type": "object",
+						"defaultValue": "{                         \"type\": \"TabularTranslator\",                         \"mappings\": [                             {                                 \"source\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             }                         ],                         \"typeConversion\": true,                         \"typeConversionSettings\": {                             \"allowDataTruncation\": true,                             \"treatBooleanAsNumber\": false                         }                     }                 }"
+					},
+					"p_copy": {
+						"type": "string",
+						"defaultValue": "{                         \"type\": \"TabularTranslator\",                         \"mappings\": [                             {                                 \"source\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             }                         ],                         \"typeConversion\": true,                         \"typeConversionSettings\": {                             \"allowDataTruncation\": true,                             \"treatBooleanAsNumber\": false                         }                     }                 }"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_present_csv')]",
+				"[concat(variables('factoryId'), '/datasets/DS_csv2')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/PL_for_Ingecting_remainig_file')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1752,354 +1984,6 @@
 				}
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/LS_SQL_SERVER')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/PL_DEMO')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Read Customer Table",
-						"description": "reading cutomers table",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"queryTimeout": "02:00:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "DS_SQL_SERVER",
-								"type": "DatasetReference",
-								"parameters": {
-									"schema": "abc",
-									"table_name": "abcd"
-								}
-							},
-							"firstRowOnly": false
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-12-01T08:33:04Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/DS_SQL_SERVER')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/PL_DEMO_INGESTION')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Execute send email pipeline",
-						"type": "ExecutePipeline",
-						"state": "Inactive",
-						"onInactiveMarkAs": "Succeeded",
-						"dependsOn": [
-							{
-								"activity": "Check source count",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "PL_EMAIL-DEMO",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {
-								"table_name": {
-									"value": "@pipeline().parameters.table_name",
-									"type": "Expression"
-								},
-								"status": {
-									"value": "SUCCESS",
-									"type": "Expression"
-								},
-								"email_recepient": {
-									"value": "@pipeline().globalParameters.Email_Recepient",
-									"type": "Expression"
-								}
-							}
-						}
-					},
-					{
-						"name": "Read watermark",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderQuery": {
-									"value": "SELECT watermark_value FROM metadata.table_watermarks WHERE table_name = '@{toLower(pipeline().parameters.table_name)}'\n",
-									"type": "Expression"
-								},
-								"queryTimeout": "02:00:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "DS_SQL_SERVER",
-								"type": "DatasetReference",
-								"parameters": {
-									"schema": "dbo",
-									"table_name": "customers"
-								}
-							}
-						}
-					},
-					{
-						"name": "Execute send email pipeline_for_failure",
-						"type": "ExecutePipeline",
-						"state": "Inactive",
-						"onInactiveMarkAs": "Succeeded",
-						"dependsOn": [
-							{
-								"activity": "Check source count",
-								"dependencyConditions": [
-									"Failed"
-								]
-							}
-						],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "PL_EMAIL-DEMO",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {
-								"table_name": {
-									"value": "@pipeline().parameters.table_name",
-									"type": "Expression"
-								},
-								"status": {
-									"value": "SUCCESS",
-									"type": "Expression"
-								},
-								"email_recepient": {
-									"value": "@pipeline().globalParameters.Email_Recepient",
-									"type": "Expression"
-								}
-							}
-						}
-					},
-					{
-						"name": "Check source count",
-						"type": "IfCondition",
-						"dependsOn": [
-							{
-								"activity": "Chech count In source",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"expression": {
-								"value": "@greater(activity('Chech count In source').output.firstRow.count,0)",
-								"type": "Expression"
-							},
-							"ifTrueActivities": [
-								{
-									"name": "Ingest_Sql_DB_Data",
-									"type": "Copy",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"source": {
-											"type": "AzureSqlSource",
-											"sqlReaderQuery": {
-												"value": "SELECT * FROM dbo.@{pipeline().parameters.table_name} WHERE modifieddate > '@{activity('Read watermark').output.firstRow.watermark_value}'",
-												"type": "Expression"
-											},
-											"queryTimeout": "02:00:00",
-											"partitionOption": "None"
-										},
-										"sink": {
-											"type": "DelimitedTextSink",
-											"storeSettings": {
-												"type": "AzureBlobFSWriteSettings"
-											},
-											"formatSettings": {
-												"type": "DelimitedTextWriteSettings",
-												"quoteAllText": true,
-												"fileExtension": ".txt"
-											}
-										},
-										"enableStaging": false,
-										"translator": {
-											"type": "TabularTranslator",
-											"typeConversion": true,
-											"typeConversionSettings": {
-												"allowDataTruncation": true,
-												"treatBooleanAsNumber": false
-											}
-										}
-									},
-									"inputs": [
-										{
-											"referenceName": "DS_SQL_SERVER",
-											"type": "DatasetReference",
-											"parameters": {
-												"schema": "dbo",
-												"table_name": {
-													"value": "@pipeline().parameters.table_name",
-													"type": "Expression"
-												}
-											}
-										}
-									],
-									"outputs": [
-										{
-											"referenceName": "DS_ADLS_CSV_DEMO",
-											"type": "DatasetReference",
-											"parameters": {
-												"table_name": {
-													"value": "@pipeline().parameters.table_name",
-													"type": "Expression"
-												}
-											}
-										}
-									]
-								},
-								{
-									"name": "Update watermark",
-									"type": "Script",
-									"dependsOn": [
-										{
-											"activity": "Ingest_Sql_DB_Data",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"linkedServiceName": {
-										"referenceName": "LS_SQL_SERVER",
-										"type": "LinkedServiceReference"
-									},
-									"typeProperties": {
-										"scripts": [
-											{
-												"type": "Query",
-												"text": {
-													"value": "UPDATE metadata.table_watermarks\nSET watermark_value = SYSDATETIME()\nWHERE table_name = '@{pipeline().parameters.table_name}'",
-													"type": "Expression"
-												}
-											}
-										],
-										"scriptBlockExecutionTimeout": "02:00:00"
-									}
-								}
-							]
-						}
-					},
-					{
-						"name": "Chech count In source",
-						"type": "Lookup",
-						"dependsOn": [
-							{
-								"activity": "Read watermark",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderQuery": {
-									"value": "SELECT COUNT(*) as COUNT FROM dbo.@{pipeline().parameters.table_name} WHERE modifieddate> '@{activity('Read watermark').output.firstROW.Watermark_value}'",
-									"type": "Expression"
-								},
-								"queryTimeout": "02:00:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "DS_SQL_SERVER",
-								"type": "DatasetReference",
-								"parameters": {
-									"schema": "dbo",
-									"table_name": "customers"
-								}
-							}
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"table_name": {
-						"type": "string",
-						"defaultValue": "customers"
-					}
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-12-01T11:53:43Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/PL_EMAIL-DEMO')]",
-				"[concat(variables('factoryId'), '/datasets/DS_SQL_SERVER')]",
-				"[concat(variables('factoryId'), '/datasets/DS_ADLS_CSV_DEMO')]",
 				"[concat(variables('factoryId'), '/linkedServices/LS_SQL_SERVER')]"
 			]
 		}

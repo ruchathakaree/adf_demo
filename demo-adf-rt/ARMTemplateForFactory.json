@@ -37,6 +37,85 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/PL_Count_in_folder')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Get Metadata1",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "DS_present_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"container": "future",
+									"sales_folder": "sales"
+								}
+							},
+							"fieldList": [
+								"childItems"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": true,
+								"enablePartitionDiscovery": false
+							},
+							"formatSettings": {
+								"type": "DelimitedTextReadSettings"
+							}
+						}
+					},
+					{
+						"name": "Set variable1",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Get Metadata1",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "vari",
+							"value": {
+								"value": "@length(activity('Get Metadata1').output.childItems)",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"variables": {
+					"vari": {
+						"type": "Integer"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_present_csv')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/PL_DEMO')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1419,6 +1498,159 @@
 					"updated_max_value": {
 						"type": "String",
 						"defaultValue": "2000-03-31T17:17:07Z"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_present_csv')]",
+				"[concat(variables('factoryId'), '/datasets/DS_csv2')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/PL_dynamic_maping')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Get Metadata1",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "DS_present_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"container": "future",
+									"sales_folder": "sales"
+								}
+							},
+							"fieldList": [
+								"childItems"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": true,
+								"enablePartitionDiscovery": false
+							},
+							"formatSettings": {
+								"type": "DelimitedTextReadSettings"
+							}
+						}
+					},
+					{
+						"name": "ForEach1",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Get Metadata1",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Get Metadata1').output.childItems",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Copy data1",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "DelimitedTextSource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": true,
+												"enablePartitionDiscovery": false
+											},
+											"formatSettings": {
+												"type": "DelimitedTextReadSettings"
+											}
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"value": "@if(contains('item().name', 'sales'), pipeline().parameters.p_reserves, pipeline().parameters.p_copy)\n",
+											"type": "Expression"
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "DS_csv2",
+											"type": "DatasetReference",
+											"parameters": {
+												"f_container": "present",
+												"f_folder": "sales_folder",
+												"f_filename": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_csv2",
+											"type": "DatasetReference",
+											"parameters": {
+												"f_container": "future",
+												"f_folder": "sales",
+												"f_filename": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"p_reserves": {
+						"type": "object",
+						"defaultValue": "{                         \"type\": \"TabularTranslator\",                         \"mappings\": [                             {                                 \"source\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             }                         ],                         \"typeConversion\": true,                         \"typeConversionSettings\": {                             \"allowDataTruncation\": true,                             \"treatBooleanAsNumber\": false                         }                     }                 }"
+					},
+					"p_copy": {
+						"type": "string",
+						"defaultValue": "{                         \"type\": \"TabularTranslator\",                         \"mappings\": [                             {                                 \"source\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"id\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"customer_name\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"product\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"quantity\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"price\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             },                             {                                 \"source\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 },                                 \"sink\": {                                     \"name\": \"remarks\",                                     \"type\": \"String\",                                     \"physicalType\": \"String\"                                 }                             }                         ],                         \"typeConversion\": true,                         \"typeConversionSettings\": {                             \"allowDataTruncation\": true,                             \"treatBooleanAsNumber\": false                         }                     }                 }"
 					}
 				},
 				"annotations": []
