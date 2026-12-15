@@ -1,0 +1,17 @@
+{
+	"name": "pipeline1",
+	"properties": {
+		"parameters": {
+			"file_name": {
+				"type": "string"
+			}
+		},
+		"variables": {
+			"flag": {
+				"type": "String",
+				"defaultValue": "False"
+			}
+		},
+		"annotations": []
+	}
+}
