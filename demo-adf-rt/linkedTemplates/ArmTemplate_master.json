@@ -63,15 +63,6 @@
 					},
 					"LS_ADLS_properties_typeProperties_url": {
 						"value": "[parameters('LS_ADLS_properties_typeProperties_url')]"
-					},
-					"LS_SQL_SERVER_properties_typeProperties_server": {
-						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_server')]"
-					},
-					"LS_SQL_SERVER_properties_typeProperties_database": {
-						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_database')]"
-					},
-					"LS_SQL_SERVER_properties_typeProperties_userName": {
-						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_userName')]"
 					}
 				}
 			},
@@ -91,13 +82,42 @@
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
 					},
+					"LS_SQL_SERVER_properties_typeProperties_server": {
+						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_server')]"
+					},
+					"LS_SQL_SERVER_properties_typeProperties_database": {
+						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_database')]"
+					},
+					"LS_SQL_SERVER_properties_typeProperties_userName": {
+						"value": "[parameters('LS_SQL_SERVER_properties_typeProperties_userName')]"
+					}
+				}
+			},
+			"dependsOn": [
+				"[resourceId('Microsoft.Resources/deployments', 'demo-adf-rt_ArmTemplate_0')]"
+			]
+		},
+		{
+			"name": "demo-adf-rt_ArmTemplate_2",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_2.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
 					"TGR_EVENT SIMPLE_properties_typeProperties_scope": {
 						"value": "[parameters('TGR_EVENT SIMPLE_properties_typeProperties_scope')]"
 					}
 				}
 			},
 			"dependsOn": [
-				"[resourceId('Microsoft.Resources/deployments', 'demo-adf-rt_ArmTemplate_0')]"
+				"[resourceId('Microsoft.Resources/deployments', 'demo-adf-rt_ArmTemplate_1')]"
 			]
 		}
 	]
